@@ -92,11 +92,20 @@ func (r *Renderer) RenderTableOfContent(block *model.Block) templ.Component {
 }
 
 func (r *Renderer) traverseBlocks(blockMap map[string]*model.Block, blockID string, isChild bool) []*childBlock {
+	return r.traverseBlocksOnPath(blockMap, blockID, isChild, make(map[string]bool))
+}
+
+func (r *Renderer) traverseBlocksOnPath(blockMap map[string]*model.Block, blockID string, isChild bool, path map[string]bool) []*childBlock {
 	var result []*childBlock
-	if block, exists := blockMap[blockID]; exists {
+	if path[blockID] {
+		return result
+	}
+	if block := blockMap[blockID]; block != nil {
+		path[blockID] = true
+		defer delete(path, blockID)
 		result = append(result, &childBlock{Block: block, isChild: isChild})
 		for _, childID := range block.ChildrenIds {
-			result = append(result, r.traverseBlocks(blockMap, childID, block.GetId() != r.Root.GetId())...)
+			result = append(result, r.traverseBlocksOnPath(blockMap, childID, block.GetId() != r.Root.GetId(), path)...)
 		}
 	}
 	return result

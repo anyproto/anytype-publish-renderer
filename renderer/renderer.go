@@ -309,10 +309,17 @@ func (r *Renderer) unwrapLayouts(blocks []*model.Block) []*model.Block {
 }
 
 func (r *Renderer) hydrateNumberBlocksInner(blocks []*model.Block) {
+	r.hydrateNumberBlocksOnPath(blocks, make(map[string]bool))
+}
+
+func (r *Renderer) hydrateNumberBlocksOnPath(blocks []*model.Block, path map[string]bool) {
 	unwrapped := r.unwrapLayouts(blocks)
 	prevNumber := 0
 
 	for _, b := range unwrapped {
+		if b == nil || path[b.Id] {
+			continue
+		}
 		if t := b.GetText(); t != nil {
 			if t.GetStyle() == model.BlockContentText_Numbered {
 				if _, ok := r.BlockNumbers[b.Id]; !ok {
@@ -334,7 +341,9 @@ func (r *Renderer) hydrateNumberBlocksInner(blocks []*model.Block) {
 			for i, chId := range b.ChildrenIds {
 				chBlocks[i] = r.BlocksById[chId]
 			}
-			r.hydrateNumberBlocksInner(chBlocks)
+			path[b.Id] = true
+			r.hydrateNumberBlocksOnPath(chBlocks, path)
+			delete(path, b.Id)
 		}
 	}
 }

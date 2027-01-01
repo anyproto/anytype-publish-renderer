@@ -1,7 +1,9 @@
 package renderer
 
 import (
+	"context"
 	"fmt"
+	"io"
 	"reflect"
 	"strings"
 
@@ -159,7 +161,25 @@ func (r *Renderer) RenderPage() templ.Component {
 	return PageTemplate(r, params)
 }
 
+type renderBlockPathKey struct{}
+
 func (r *Renderer) RenderBlock(blockId string) templ.Component {
+	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
+		path, _ := ctx.Value(renderBlockPathKey{}).(map[string]bool)
+		if path == nil {
+			path = make(map[string]bool)
+			ctx = context.WithValue(ctx, renderBlockPathKey{}, path)
+		}
+		if path[blockId] {
+			return nil
+		}
+		path[blockId] = true
+		defer delete(path, blockId)
+		return r.renderBlock(blockId).Render(ctx, w)
+	})
+}
+
+func (r *Renderer) renderBlock(blockId string) templ.Component {
 	b, ok := r.BlocksById[blockId]
 	if !ok || b == nil {
 		log.Error("unexpected nil block", zap.String("blockId", blockId))
