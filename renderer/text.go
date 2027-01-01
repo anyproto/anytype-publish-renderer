@@ -3,6 +3,7 @@ package renderer
 import (
 	"fmt"
 	"html"
+	"net/url"
 	"regexp"
 	"slices"
 	"strconv"
@@ -73,15 +74,31 @@ func (r *Renderer) applyMark(style model.BlockContentTextStyle, s string, mark *
 		return "<markupunderline>" + s + "</markupunderline>"
 
 	case model.BlockContentTextMark_Link:
-		return fmt.Sprintf(`<a href="%s" class="markuplink" target="_blank">`, mark.Param) + s + "</a>"
+		target, err := url.Parse(mark.Param)
+		if err != nil {
+			return s
+		}
+		switch strings.ToLower(target.Scheme) {
+		case "http", "https":
+			if target.Hostname() == "" {
+				return s
+			}
+		case "mailto":
+			if target.Opaque == "" && target.Path == "" {
+				return s
+			}
+		default:
+			return s
+		}
+		return fmt.Sprintf(`<a href="%s" class="markuplink" target="_blank">`, html.EscapeString(mark.Param)) + s + "</a>"
 
 	case model.BlockContentTextMark_TextColor:
-		color := mark.Param
+		color := html.EscapeString(mark.Param)
 		tag := fmt.Sprintf(`<markupcolor class="textColor textColor-%s">`, color)
 		return tag + s + "</markupcolor>"
 
 	case model.BlockContentTextMark_BackgroundColor:
-		color := mark.Param
+		color := html.EscapeString(mark.Param)
 		tag := fmt.Sprintf(`<markupbgcolor class="bgColor bgColor-%s">`, color)
 		return tag + s + "</markupbgcolor>"
 
@@ -124,7 +141,7 @@ func (r *Renderer) applyMark(style model.BlockContentTextStyle, s string, mark *
 			return "<markupobject>" + s + "</markupobject>"
 		}
 		link := r.makeAnytypeLink(details, mark.Param)
-		return fmt.Sprintf(`<a href="%s" class="markuplink" target="_blank">`, link) + s + "</a>"
+		return fmt.Sprintf(`<a href="%s" class="markuplink" target="_blank">`, html.EscapeString(link)) + s + "</a>"
 	}
 
 	return "<markupobject>" + s + "</markupobject>"

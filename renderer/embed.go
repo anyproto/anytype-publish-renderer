@@ -28,12 +28,13 @@ type EmbedIframeData struct {
 }
 
 type EmbedRenderParams struct {
-	Id       string
-	Classes  []string
-	Content  string
-	Data     EmbedIframeData
-	IsIframe bool
-	Sandbox  string
+	Id        string
+	Classes   []string
+	Content   string
+	Data      EmbedIframeData
+	IsIframe  bool
+	IsMermaid bool
+	Sandbox   string
 }
 
 type JsSVGString struct {
@@ -152,19 +153,20 @@ func (r *Renderer) MakeEmbedRenderParams(b *model.Block) *EmbedRenderParams {
 		break
 
 	case model.BlockContentLatex_Mermaid:
-		text = fmt.Sprintf(`<div class="mermaidChart">%s</div>`, text)
+		break
 
 	case model.BlockContentLatex_Graphviz:
 		break
 	}
 
 	return &EmbedRenderParams{
-		Id:       b.Id,
-		Classes:  classes,
-		Content:  text,
-		Data:     data,
-		IsIframe: isIframe,
-		Sandbox:  strings.Join(sandbox, " "),
+		Id:        b.Id,
+		Classes:   classes,
+		Content:   text,
+		Data:      data,
+		IsIframe:  isIframe,
+		IsMermaid: processor == model.BlockContentLatex_Mermaid,
+		Sandbox:   strings.Join(sandbox, " "),
 	}
 }
 

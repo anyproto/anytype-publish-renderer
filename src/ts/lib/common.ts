@@ -1,6 +1,10 @@
 const katex = require('katex');
 
 class UtilCommon {
+	isTrustedLatexUrl (context: { command: string, protocol?: string }) {
+		return [ '\\url', '\\href', '\\includegraphics' ].includes(context.command) &&
+			[ 'http', 'https', 'mailto', '_relative' ].includes(context.protocol || '');
+	};
 
 	fromHtmlSpecialChars (s: string) {
 		return String(s || '').replace(/(&lt;|&gt;|&amp;)/g, (s: string, p: string) => {
@@ -22,18 +26,19 @@ class UtilCommon {
 		const regCode = new RegExp(`^${code}|${code}$`, 'i');
 		const match = html.matchAll(reg);
 		const render = (s: string) => {
+			const escaped = s;
 			s = this.fromHtmlSpecialChars(s);
 
-			let ret = s;
+			let ret = escaped;
 			try {
 				ret = katex.renderToString(s, { 
 					displayMode: false, 
 					throwOnError: false,
 					output: 'html',
-					trust: ctx => [ '\\url', '\\href', '\\includegraphics' ].includes(ctx.command),
+					trust: ctx => this.isTrustedLatexUrl(ctx),
 				});
 
-				ret = ret ? ret : s;
+				ret = ret ? ret : escaped;
 			} catch (e) {};
 			return ret;
 		};
