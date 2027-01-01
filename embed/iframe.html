@@ -89,7 +89,7 @@
 
 				win.on('message', e => {
 					const oe = e.originalEvent;
-					if (!oe.origin.match(location.hostname)) {
+					if (oe.source !== window.parent || oe.origin !== location.origin) {
 						return;
 					};
 

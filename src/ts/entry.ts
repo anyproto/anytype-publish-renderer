@@ -79,7 +79,7 @@ function renderToggles () {
 
 function renderLatex () {
     const blocks = $('.block.blockEmbed.isLatex > .content');
-    const trustFn = context => [ '\\url', '\\href', '\\includegraphics' ].includes(context.command);
+    const trustFn = context => UtilCommon.isTrustedLatexUrl(context);
 
     blocks.each((i, block) => {
 		block = $(block);
@@ -121,7 +121,7 @@ function renderInlineLatex () {
 
 function renderMermaid () {
 	mermaid.initialize({ 
-		securityLevel: 'loose',
+		securityLevel: 'strict',
 		theme: 'base', 
 		themeVariables: {
 			fontFamily: 'Helvetica, Arial, sans-serif',
